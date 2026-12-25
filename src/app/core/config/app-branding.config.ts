@@ -1,7 +1,7 @@
 import { ThemePresetId } from '../theme/theme.config';
 
 export const APP_BRANDING = {
-  appName: 'APOTEK KURNIA SEHAT',
+  appName: 'APOTEK DEDDY',
   shortName: 'Apotek System',
   tagline: 'Pharmacy ERP & POS Management',
   appVersion: 'V2.0.0',
