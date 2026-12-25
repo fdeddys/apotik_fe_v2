@@ -1,0 +1,175 @@
+<div class="space-y-6">
+  <!-- Welcome Card (Overlapping Top Hero Banner) -->
+  <section class="app-card p-6 sm:p-7">
+    <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div>
+        <div class="text-xs font-bold uppercase tracking-wider" style="color: var(--brand-primary)">
+          Dashboard Operasional
+        </div>
+        <h2 class="text-xl sm:text-2xl font-extrabold text-slate-800 mt-1 m-0">
+          Selamat Datang, {{ authService.currentUser() || 'User' }}
+        </h2>
+        <p class="text-xs sm:text-sm text-slate-500 mt-1">
+          {{ branding.appName }} · {{ branding.tagline }}
+        </p>
+      </div>
+    </div>
+
+    <!-- Live Runtime Config Metrics (Verified from apotik_be) -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mt-6 pt-5 border-t border-slate-100">
+      <div class="rounded-xl bg-slate-50 border border-slate-200/70 p-4 flex items-center gap-3.5">
+        <div
+          class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0"
+          style="background-color: var(--brand-primary-soft); color: var(--brand-primary);"
+        >
+          <svg lucideServer [size]="19"></svg>
+        </div>
+        <div class="min-w-0">
+          <div class="text-[11px] font-semibold uppercase tracking-wide text-slate-400">
+            Koneksi Backend
+          </div>
+          <div class="text-sm font-bold text-slate-800 truncate">
+            {{ appConfig.backendVersion() ? 'v' + appConfig.backendVersion() : 'Terhubung' }}
+          </div>
+          <div class="text-[11px] font-mono text-slate-400 truncate">{{ env.apiEndpoint }}</div>
+        </div>
+      </div>
+
+      <div class="rounded-xl bg-slate-50 border border-slate-200/70 p-4 flex items-center gap-3.5">
+        <div class="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
+          <svg lucidePercent [size]="19"></svg>
+        </div>
+        <div class="min-w-0">
+          <div class="text-[11px] font-semibold uppercase tracking-wide text-slate-400">
+            PPN Aktif (Parameter)
+          </div>
+          <div class="text-sm font-bold text-slate-800 truncate">{{ appConfig.taxPercent() }}%</div>
+          <div class="text-[11px] text-slate-400 truncate">Parameter: tax</div>
+        </div>
+      </div>
+
+      <div class="rounded-xl bg-slate-50 border border-slate-200/70 p-4 flex items-center gap-3.5">
+        <div class="w-10 h-10 rounded-xl bg-sky-50 text-sky-600 flex items-center justify-center shrink-0">
+          <svg lucideSliders [size]="19"></svg>
+        </div>
+        <div class="min-w-0">
+          <div class="text-[11px] font-semibold uppercase tracking-wide text-slate-400">
+            Batas Cari Produk
+          </div>
+          <div class="text-sm font-bold text-slate-800 truncate">
+            {{ appConfig.maxSearchProduct() }} item
+          </div>
+          <div class="text-[11px] text-slate-400 truncate">
+            Menu RBAC termuat: {{ menuService.menuTree().length }} grup utama
+          </div>
+        </div>
+      </div>
+
+      <div class="rounded-xl bg-slate-50 border border-slate-200/70 p-4 flex items-center gap-3.5">
+        <div class="w-10 h-10 rounded-xl bg-teal-50 text-teal-600 flex items-center justify-center shrink-0">
+          <svg lucideUserCheck [size]="19"></svg>
+        </div>
+        <div class="min-w-0">
+          <div class="text-[11px] font-semibold uppercase tracking-wide text-slate-400">
+            Apoteker Penanggung Jawab
+          </div>
+          <div
+            class="text-sm font-bold text-slate-800 truncate"
+            [title]="appConfig.apotekerName() || '-'"
+          >
+            {{ appConfig.apotekerName() || '-' }}
+          </div>
+          <div class="text-[11px] text-slate-400 truncate">Parameter: apoteker</div>
+        </div>
+      </div>
+
+      <div class="rounded-xl bg-slate-50 border border-slate-200/70 p-4 flex items-center gap-3.5">
+        <div class="w-10 h-10 rounded-xl bg-indigo-50 text-indigo-600 flex items-center justify-center shrink-0">
+          <svg lucideShieldCheck [size]="19"></svg>
+        </div>
+        <div class="min-w-0">
+          <div class="text-[11px] font-semibold uppercase tracking-wide text-slate-400">
+            No. SIA (Izin Apotek)
+          </div>
+          <div
+            class="text-sm font-bold text-slate-800 font-mono truncate"
+            [title]="appConfig.siaNumber() || '-'"
+          >
+            {{ appConfig.siaNumber() || '-' }}
+          </div>
+          <div class="text-[11px] text-slate-400 truncate">Parameter: SIA</div>
+        </div>
+      </div>
+
+      <div class="rounded-xl bg-slate-50 border border-slate-200/70 p-4 flex items-center gap-3.5">
+        <div class="w-10 h-10 rounded-xl bg-violet-50 text-violet-600 flex items-center justify-center shrink-0">
+          <svg lucideAward [size]="19"></svg>
+        </div>
+        <div class="min-w-0">
+          <div class="text-[11px] font-semibold uppercase tracking-wide text-slate-400">
+            No. SIPA (Izin Apoteker)
+          </div>
+          <div
+            class="text-sm font-bold text-slate-800 font-mono truncate"
+            [title]="appConfig.sipaNumber() || '-'"
+          >
+            {{ appConfig.sipaNumber() || '-' }}
+          </div>
+          <div class="text-[11px] text-slate-400 truncate">Parameter: SIPA</div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Quick Access Shortcuts (Filtered by RBAC Role Permission) -->
+  @if (visibleShortcuts().length > 0) {
+    <section class="app-card p-6">
+      <div class="mb-4">
+        <h3 class="text-sm font-bold text-slate-800 m-0">Akses Cepat Modul Utama</h3>
+        <p class="text-xs text-slate-400 mt-0.5">
+          Pintasan otomatis disesuaikan dengan hak akses role akun Anda.
+        </p>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        @for (item of visibleShortcuts(); track item.route) {
+          <a
+            [routerLink]="item.route"
+            class="group rounded-xl border border-slate-200/80 p-4 transition flex items-center gap-3.5 no-underline"
+            [class]="item.cardHoverClass"
+          >
+            <div
+              class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0"
+              [class]="item.iconWrapClass"
+            >
+              @switch (item.icon) {
+                @case ('pos') {
+                  <svg lucideShoppingCart [size]="19"></svg>
+                }
+                @case ('kasir') {
+                  <svg lucideCreditCard [size]="19"></svg>
+                }
+                @case ('product') {
+                  <svg lucidePill [size]="19"></svg>
+                }
+                @case ('receive') {
+                  <svg lucidePackageCheck [size]="19"></svg>
+                }
+                @case ('stock') {
+                  <svg lucideWarehouse [size]="19"></svg>
+                }
+                @case ('report') {
+                  <svg lucideFileBarChart2 [size]="19"></svg>
+                }
+              }
+            </div>
+            <div class="min-w-0">
+              <div class="text-xs font-bold text-slate-800">{{ item.title }}</div>
+              <div class="text-[11px] text-slate-400">{{ item.subtitle }}</div>
+            </div>
+          </a>
+        }
+      </div>
+    </section>
+  }
+</div>

@@ -1,0 +1,411 @@
+<div class="space-y-6">
+  <!-- Header & Action Toolbar Card -->
+  <section class="app-card p-6">
+    <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-5 border-b border-slate-100">
+      <div class="flex items-center gap-3">
+        <button type="button" (click)="backToList()" class="btn-secondary-outline !px-3">
+          <svg lucideArrowLeft [size]="15"></svg>
+          <span>Kembali</span>
+        </button>
+        <div>
+          <div class="flex items-center gap-2">
+            <h2 class="text-base font-bold text-slate-800 m-0">
+              {{ poId() ? poNo() : 'Purchase Order Baru' }}
+            </h2>
+            <span class="inline-flex px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[11px] font-bold">
+              {{ getTypePoLabel() }}
+            </span>
+            <app-status-badge [status]="status()" />
+          </div>
+          <p class="text-xs text-slate-400 mt-0.5">
+            {{ poId() ? 'ID Dokumen #' + poId() : 'Pilih supplier dan tambahkan item obat' }}
+          </p>
+        </div>
+      </div>
+
+      <!-- Status-driven Action Buttons -->
+      <div class="flex flex-wrap items-center gap-2">
+        @if (isEditable()) {
+          <button
+            type="button"
+            (click)="saveHeader()"
+            [disabled]="busy()"
+            class="btn-secondary-outline"
+          >
+            <svg lucideSave [size]="15"></svg>
+            <span>Simpan Draft</span>
+          </button>
+        }
+
+        @if (status() === 10 || status() === 1) {
+          <button
+            type="button"
+            (click)="submitPo()"
+            [disabled]="busy() || detailTotal() === 0"
+            class="btn-brand-gradient inline-flex items-center gap-1.5 text-xs disabled:opacity-40"
+          >
+            <svg lucideCheckCircle2 [size]="15"></svg>
+            <span>Submit PO</span>
+          </button>
+        }
+
+        @if (status() === 20) {
+          <button
+            type="button"
+            (click)="cancelSubmitPo()"
+            [disabled]="busy()"
+            class="btn-secondary-outline"
+          >
+            <svg lucideRotateCcw [size]="14"></svg>
+            <span>Cancel Submit</span>
+          </button>
+        }
+
+        @if (status() === 10 || status() === 20) {
+          <button
+            type="button"
+            (click)="rejectPo()"
+            [disabled]="busy()"
+            class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-rose-200 bg-rose-50 text-rose-700 text-xs font-semibold hover:bg-rose-100 cursor-pointer"
+          >
+            <svg lucideXCircle [size]="14"></svg>
+            <span>Cancel PO</span>
+          </button>
+        }
+
+        @if (status() === 20 || status() === 40) {
+          <button
+            type="button"
+            (click)="printPdf()"
+            class="btn-brand-gradient inline-flex items-center gap-1.5 text-xs"
+          >
+            <svg lucidePrinter [size]="15"></svg>
+            <span>Print PDF</span>
+          </button>
+        }
+      </div>
+    </div>
+
+    <!-- Header Form Grid -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 pt-5">
+      <div class="lg:col-span-8 grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div class="flex flex-col gap-1.5">
+          <label class="text-xs font-semibold text-slate-700">Tanggal PO</label>
+          <input
+            type="date"
+            [ngModel]="poDate()"
+            (ngModelChange)="poDate.set($event)"
+            [disabled]="!isEditable()"
+            class="app-input"
+          />
+        </div>
+
+        <div class="flex flex-col gap-1.5">
+          <label class="text-xs font-semibold text-slate-700">Tipe PO</label>
+          <select
+            class="app-select"
+            [ngModel]="typePo()"
+            (ngModelChange)="typePo.set($event)"
+            [disabled]="poId() > 0 || !isEditable()"
+          >
+            <option value="0">PO Standar</option>
+            <option value="1">PO Prekursor</option>
+            <option value="2">PO OOT</option>
+          </select>
+        </div>
+
+        <div class="flex flex-col gap-1.5 sm:col-span-2">
+          <label class="text-xs font-semibold text-slate-700">Supplier / PBF <span class="text-rose-500">*</span></label>
+          <select
+            class="app-select"
+            [ngModel]="supplierId()"
+            (ngModelChange)="supplierId.set(+$event)"
+            [disabled]="!isEditable()"
+          >
+            <option [ngValue]="0">-- Pilih Supplier --</option>
+            @for (s of suppliers(); track s.id) {
+              <option [ngValue]="s.id">{{ s.name }}</option>
+            }
+          </select>
+        </div>
+
+        <div class="flex flex-col gap-1.5 sm:col-span-2">
+          <label class="text-xs font-semibold text-slate-700">Catatan (Note)</label>
+          <textarea
+            rows="2"
+            [ngModel]="note()"
+            (ngModelChange)="note.set($event)"
+            [disabled]="!isEditable()"
+            placeholder="Catatan tambahan untuk supplier..."
+            class="w-full rounded-xl border border-[#dce3ec] p-3 text-xs text-slate-800 outline-none focus:border-[var(--brand-primary)] disabled:bg-slate-50"
+          ></textarea>
+        </div>
+      </div>
+
+      <!-- Summary Box -->
+      <div class="lg:col-span-4 rounded-2xl bg-slate-50 border border-slate-200/80 p-5 flex flex-col justify-between space-y-3">
+        <div class="space-y-2.5 text-xs">
+          <div class="flex items-center justify-between text-slate-600">
+            <span>Subtotal</span>
+            <span class="font-bold text-slate-800">Rp {{ total() | number: '1.0-0' }}</span>
+          </div>
+
+          <div class="flex items-center justify-between text-slate-600">
+            <label class="inline-flex items-center gap-2 cursor-pointer select-none">
+              <input
+                type="checkbox"
+                [checked]="isTax()"
+                [disabled]="!isEditable()"
+                (change)="isTax.set(!isTax())"
+                class="w-4 h-4 rounded accent-[var(--brand-primary)] cursor-pointer"
+              />
+              <span>PPN ({{ taxPercent() }}%)</span>
+            </label>
+            <span class="font-bold text-slate-800">Rp {{ taxAmount() | number: '1.0-0' }}</span>
+          </div>
+        </div>
+
+        <div class="pt-3 border-t border-slate-200 flex items-center justify-between">
+          <span class="text-xs font-bold uppercase tracking-wide text-slate-500">Grand Total</span>
+          <span class="text-lg font-extrabold" style="color: var(--brand-primary)">
+            Rp {{ grandTotal() | number: '1.0-0' }}
+          </span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Line Items Card -->
+  <section class="app-card p-6">
+    <h3 class="text-sm font-bold text-slate-800 mb-4">Daftar Item Pesanan</h3>
+
+    <!-- Inline Add Item Bar -->
+    @if (isEditable()) {
+      <div class="rounded-xl bg-slate-50 border border-slate-200/80 p-4 mb-5">
+        <div class="grid grid-cols-1 md:grid-cols-12 gap-3 items-end">
+          <div class="md:col-span-4 flex flex-col gap-1">
+            <label class="text-[11px] font-semibold text-slate-600">Cari Produk / Obat</label>
+            <app-product-autocomplete
+              #productPicker
+              [tipePo]="productFilterTipePo()"
+              placeholder="Ketik min 2 huruf nama obat..."
+              (productSelected)="onProductPicked($event)"
+            />
+          </div>
+
+          <div class="md:col-span-2 flex flex-col gap-1">
+            <label class="text-[11px] font-semibold text-slate-600">Satuan Beli</label>
+            <select
+              class="app-select !h-9 text-xs"
+              [ngModel]="selectedUomId()"
+              (ngModelChange)="selectedUomId.set(+$event)"
+              [disabled]="uomOptions().length === 0"
+            >
+              @for (u of uomOptions(); track u.id) {
+                <option [ngValue]="u.id">{{ u.name }}</option>
+              }
+            </select>
+          </div>
+
+          <div class="md:col-span-1 flex flex-col gap-1">
+            <label class="text-[11px] font-semibold text-slate-600">Qty</label>
+            <input
+              type="number"
+              min="1"
+              [ngModel]="qtyAdded()"
+              (ngModelChange)="qtyAdded.set(+$event)"
+              (keyup.enter)="addItem()"
+              class="app-input !h-9 text-center font-semibold"
+            />
+          </div>
+
+          <div class="md:col-span-2 flex flex-col gap-1">
+            <label class="text-[11px] font-semibold text-slate-600">Harga Satuan</label>
+            <input
+              type="text"
+              [value]="'Rp ' + (displayUnitPrice() | number: '1.0-0')"
+              disabled
+              class="app-input !h-9 text-right font-semibold"
+            />
+          </div>
+
+          <div class="md:col-span-1 flex flex-col gap-1">
+            <label class="text-[11px] font-semibold text-slate-600">Disc %</label>
+            <input
+              type="number"
+              min="0"
+              max="100"
+              [ngModel]="discAdded()"
+              (ngModelChange)="discAdded.set(+$event)"
+              (keyup.enter)="addItem()"
+              class="app-input !h-9 text-center"
+            />
+          </div>
+
+          <div class="md:col-span-2 flex flex-col gap-1">
+            <label class="text-[11px] font-semibold text-slate-500 text-right">
+              Sub: Rp {{ previewLineTotal() | number: '1.0-0' }}
+            </label>
+            <button
+              type="button"
+              (click)="addItem()"
+              [disabled]="addingItem() || !selectedProduct()"
+              class="btn-brand-gradient !h-9 !py-0 w-full inline-flex items-center justify-center gap-1.5 text-xs disabled:opacity-40"
+            >
+              <svg lucidePlus [size]="15"></svg>
+              <span>{{ addingItem() ? '...' : 'Tambah' }}</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    }
+
+    <!-- Detail Table -->
+    <div class="overflow-x-auto rounded-xl border border-slate-200/70">
+      <table class="app-table min-w-[54rem]">
+        <thead>
+          <tr>
+            <th class="w-12 !text-center">No</th>
+            @if (status() === 10 || status() === 1) {
+              <th class="w-24 !text-center">Aksi</th>
+            }
+            <th>Produk / Obat</th>
+            <th class="w-32 !text-right">Harga Beli</th>
+            <th class="w-20 !text-center">Qty</th>
+            <th class="w-40">Satuan</th>
+            <th class="w-20 !text-center">Disc %</th>
+            <th class="w-36 !text-right">Total</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (d of details(); track d.id; let i = $index) {
+            <tr>
+              <td class="text-center text-slate-500 font-medium">
+                {{ (detailPage() - 1) * detailPageSize + i + 1 }}
+              </td>
+              @if (status() === 10 || status() === 1) {
+                <td class="text-center">
+                  <div class="inline-flex items-center gap-1">
+                    <button
+                      type="button"
+                      (click)="openEditDetail(d)"
+                      class="p-1.5 rounded-lg text-sky-600 hover:bg-sky-50 cursor-pointer"
+                      title="Edit item"
+                    >
+                      <svg lucidePencil [size]="14"></svg>
+                    </button>
+                    <button
+                      type="button"
+                      (click)="deleteDetail(d)"
+                      class="p-1.5 rounded-lg text-rose-600 hover:bg-rose-50 cursor-pointer"
+                      title="Hapus item"
+                    >
+                      <svg lucideTrash2 [size]="14"></svg>
+                    </button>
+                  </div>
+                </td>
+              }
+              <td class="font-semibold text-slate-800">{{ d.product?.name || '-' }}</td>
+              <td class="text-right font-mono text-xs text-slate-700">
+                Rp {{ (d.poPrice || d.price) | number: '1.0-0' }}
+              </td>
+              <td class="text-center font-bold text-slate-800">{{ d.poQty || d.qty }}</td>
+              <td class="text-xs text-slate-600">
+                {{ d.poUom?.name || d.uom?.name || '-' }}
+                @if ((d.poUomQty || 1) > 1) {
+                  <span class="text-slate-400">({{ d.poUomQty }} {{ d.uom?.name }})</span>
+                }
+              </td>
+              <td class="text-center text-xs text-slate-600">{{ d.disc1 || 0 }}%</td>
+              <td class="text-right font-bold text-slate-800">
+                Rp {{ getLineTotal(d) | number: '1.0-0' }}
+              </td>
+            </tr>
+          } @empty {
+            <tr>
+              <td [attr.colspan]="status() === 10 || status() === 1 ? 8 : 7" class="text-center py-10 text-slate-400">
+                Belum ada item pesanan. Cari obat di atas untuk menambahkan.
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <app-pagination
+      [page]="detailPage()"
+      [pageSize]="detailPageSize"
+      [totalItems]="detailTotal()"
+      (pageChange)="reloadDetailsAndTotal($event)"
+    />
+  </section>
+</div>
+
+<!-- Edit Line Item Modal -->
+<app-dialog
+  [visible]="editModalVisible()"
+  (visibleChange)="editModalVisible.set($event)"
+  [title]="'Edit Item PO — ' + (editingDetail()?.product?.name || '')"
+  maxWidth="30rem"
+>
+  <div class="space-y-4">
+    <div class="flex flex-col gap-1.5">
+      <label class="text-xs font-semibold text-slate-700">Satuan Pemesanan</label>
+      <select
+        class="app-select"
+        [ngModel]="editUomId()"
+        (ngModelChange)="onEditUomChange($event)"
+      >
+        @for (u of editUomOptions(); track u.id) {
+          <option [ngValue]="u.id">{{ u.name }}</option>
+        }
+      </select>
+    </div>
+
+    <div class="grid grid-cols-3 gap-3">
+      <div class="flex flex-col gap-1.5">
+        <label class="text-xs font-semibold text-slate-700">Qty</label>
+        <input
+          type="number"
+          min="1"
+          [ngModel]="editPoQty()"
+          (ngModelChange)="editPoQty.set(+$event)"
+          class="app-input"
+        />
+      </div>
+      <div class="flex flex-col gap-1.5">
+        <label class="text-xs font-semibold text-slate-700">Harga Beli</label>
+        <input
+          type="number"
+          min="0"
+          [ngModel]="editPoPrice()"
+          (ngModelChange)="editPoPrice.set(+$event)"
+          class="app-input"
+        />
+      </div>
+      <div class="flex flex-col gap-1.5">
+        <label class="text-xs font-semibold text-slate-700">Disc (%)</label>
+        <input
+          type="number"
+          min="0"
+          max="100"
+          [ngModel]="editDisc1()"
+          (ngModelChange)="editDisc1.set(+$event)"
+          class="app-input"
+        />
+      </div>
+    </div>
+  </div>
+
+  <div dialogFooter class="flex justify-end gap-2">
+    <button type="button" (click)="editModalVisible.set(false)" class="btn-secondary-outline">Batal</button>
+    <button
+      type="button"
+      (click)="saveEditDetail()"
+      [disabled]="savingDetail()"
+      class="btn-brand-gradient text-xs disabled:opacity-50"
+    >
+      {{ savingDetail() ? 'Menyimpan...' : 'Simpan Perubahan' }}
+    </button>
+  </div>
+</app-dialog>

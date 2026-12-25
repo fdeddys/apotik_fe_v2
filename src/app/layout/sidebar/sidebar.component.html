@@ -1,0 +1,215 @@
+<!-- Mobile Backdrop -->
+@if (mobileOpen()) {
+  <div
+    class="fixed inset-0 bg-slate-900/40 backdrop-blur-[1px] z-40 lg:hidden"
+    (click)="mobileClose.emit()"
+  ></div>
+}
+
+<aside
+  class="fixed lg:sticky top-0 left-0 h-screen bg-white border-r border-slate-200/80 flex flex-col shrink-0 transition-all duration-200 z-50 lg:z-20"
+  [class.w-64]="!collapsed()"
+  [class.w-20]="collapsed()"
+  [class.-translate-x-full]="!mobileOpen()"
+  [class.translate-x-0]="mobileOpen()"
+  [class.lg:translate-x-0]="true"
+>
+  <!-- Desktop Floating Circular Collapse Toggle -->
+  <button
+    type="button"
+    (click)="collapsedToggle.emit()"
+    [title]="collapsed() ? 'Perluas Sidebar' : 'Kecilkan Sidebar'"
+    class="hidden lg:flex absolute -right-3.5 top-6 w-7 h-7 rounded-full bg-white border border-slate-200 shadow-md items-center justify-center text-slate-500 hover:text-slate-800 hover:scale-105 transition cursor-pointer z-30"
+  >
+    @if (collapsed()) {
+      <svg lucideChevronRight [size]="15"></svg>
+    } @else {
+      <svg lucideChevronLeft [size]="15"></svg>
+    }
+  </button>
+
+  <!-- Brand Header -->
+  <div class="h-20 px-4 flex items-center justify-between border-b border-slate-100 shrink-0">
+    <a
+      routerLink="/main"
+      class="flex items-center gap-3 min-w-0 flex-1 no-underline"
+      [class.justify-center]="collapsed()"
+    >
+      <img
+        [src]="branding.logoPath"
+        [alt]="branding.appName"
+        class="h-11 w-11 object-contain rounded-lg border border-slate-100 p-0.5 bg-white shrink-0"
+      />
+      @if (!collapsed()) {
+        <div class="min-w-0">
+          <div class="text-sm font-extrabold tracking-tight text-slate-800 truncate">
+            {{ branding.appName }}
+          </div>
+          <div class="text-[11px] font-medium text-slate-400 truncate">
+            {{ branding.shortName }}
+          </div>
+        </div>
+      }
+    </a>
+
+    <!-- Mobile Close Button -->
+    <button
+      type="button"
+      (click)="mobileClose.emit()"
+      class="lg:hidden p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 cursor-pointer"
+      aria-label="Tutup menu"
+    >
+      <svg lucideX [size]="18"></svg>
+    </button>
+  </div>
+
+  <!-- Navigation Tree -->
+  <nav class="flex-1 overflow-y-auto px-3 py-4 space-y-1">
+    <!-- Dashboard (Always Visible Home Link) -->
+    <a
+      routerLink="/main"
+      routerLinkActive="sidebar-item-active"
+      [routerLinkActiveOptions]="{ exact: true }"
+      [title]="collapsed() ? 'Dashboard' : ''"
+      class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-slate-600 hover:bg-slate-50 hover:text-slate-900 transition no-underline"
+      [class.justify-center]="collapsed()"
+    >
+      <svg lucideLayoutDashboard [size]="18" class="shrink-0"></svg>
+      @if (!collapsed()) {
+        <span class="text-[13.5px] font-medium truncate">Dashboard</span>
+      }
+    </a>
+
+    <!-- Dynamic RBAC Menu Loading State -->
+    @if (menuService.isLoading()) {
+      <div class="space-y-2 pt-3 px-2">
+        @for (item of [1, 2, 3, 4, 5]; track item) {
+          <div class="h-9 rounded-xl bg-slate-100 animate-pulse"></div>
+        }
+      </div>
+    } @else if (menuService.hasError()) {
+      @if (!collapsed()) {
+        <div class="mt-3 rounded-xl bg-rose-50 border border-rose-200/70 p-3 text-xs text-rose-700">
+          <div class="font-semibold mb-1">Gagal memuat menu RBAC</div>
+          <p class="text-[11px] text-rose-600/90 mb-2">
+            Periksa koneksi ke backend <code>apotik_be</code>.
+          </p>
+          <button
+            type="button"
+            (click)="menuService.loadUserMenu()"
+            class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-white border border-rose-200 text-rose-700 text-[11px] font-semibold hover:bg-rose-50 cursor-pointer"
+          >
+            <svg lucideRefreshCw [size]="12"></svg>
+            <span>Muat Ulang</span>
+          </button>
+        </div>
+      }
+    } @else {
+      <!-- Dynamic RBAC Menu Nodes -->
+      @for (node of menuService.menuTree(); track node.id) {
+        @if (node.children.length > 0) {
+          <div>
+            <button
+              type="button"
+              (click)="toggleNode(node)"
+              [title]="collapsed() ? node.description : ''"
+              class="w-full flex items-center justify-between px-3 py-2.5 rounded-xl text-slate-700 hover:bg-slate-50 hover:text-slate-900 transition cursor-pointer"
+              [class.justify-center]="collapsed()"
+            >
+              <span class="flex items-center gap-3 min-w-0">
+                <app-menu-icon
+                  [link]="node.link"
+                  [name]="node.description || node.name"
+                  [rawIcon]="node.icon"
+                  [size]="18"
+                  class="text-slate-500"
+                />
+                @if (!collapsed()) {
+                  <span class="text-[13.5px] font-semibold truncate">{{ node.description }}</span>
+                }
+              </span>
+              @if (!collapsed()) {
+                @if (isExpanded(node.id)) {
+                  <svg lucideChevronDown [size]="15" class="text-slate-400 shrink-0"></svg>
+                } @else {
+                  <svg lucideChevronRight [size]="15" class="text-slate-400 shrink-0"></svg>
+                }
+              }
+            </button>
+
+            @if (!collapsed() && isExpanded(node.id)) {
+              <div class="mt-1 space-y-0.5 pl-3">
+                @for (child of node.children; track child.id) {
+                  @if (child.children.length > 0) {
+                    <!-- Level 2 Group -->
+                    <div>
+                      <button
+                        type="button"
+                        (click)="toggleNode(child)"
+                        class="w-full flex items-center justify-between px-3 py-2 rounded-xl text-slate-600 hover:bg-slate-50 hover:text-slate-900 transition cursor-pointer text-[13px]"
+                      >
+                        <span class="truncate font-medium">{{ child.description }}</span>
+                        @if (isExpanded(child.id)) {
+                          <svg lucideChevronDown [size]="14" class="text-slate-400 shrink-0"></svg>
+                        } @else {
+                          <svg lucideChevronRight [size]="14" class="text-slate-400 shrink-0"></svg>
+                        }
+                      </button>
+
+                      @if (isExpanded(child.id)) {
+                        <div class="mt-0.5 space-y-0.5 pl-3">
+                          @for (grand of child.children; track grand.id) {
+                            <a
+                              [routerLink]="normalizeLink(grand.link)"
+                              routerLinkActive="sidebar-item-active"
+                              class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-[12.5px] text-slate-500 hover:bg-slate-50 hover:text-slate-900 transition no-underline"
+                            >
+                              <span class="w-1.5 h-1.5 rounded-full bg-current opacity-50 shrink-0"></span>
+                              <span class="truncate">{{ grand.description }}</span>
+                            </a>
+                          }
+                        </div>
+                      }
+                    </div>
+                  } @else {
+                    <a
+                      [routerLink]="normalizeLink(child.link)"
+                      routerLinkActive="sidebar-item-active"
+                      class="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl text-[13px] text-slate-500 hover:bg-slate-50 hover:text-slate-900 transition no-underline"
+                    >
+                      <app-menu-icon
+                        [link]="child.link"
+                        [name]="child.description || child.name"
+                        [rawIcon]="child.icon"
+                        [size]="15"
+                      />
+                      <span class="truncate">{{ child.description }}</span>
+                    </a>
+                  }
+                }
+              </div>
+            }
+          </div>
+        } @else {
+          <a
+            [routerLink]="normalizeLink(node.link)"
+            routerLinkActive="sidebar-item-active"
+            [title]="collapsed() ? node.description : ''"
+            class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-slate-600 hover:bg-slate-50 hover:text-slate-900 transition no-underline"
+            [class.justify-center]="collapsed()"
+          >
+            <app-menu-icon
+              [link]="node.link"
+              [name]="node.description || node.name"
+              [rawIcon]="node.icon"
+              [size]="18"
+            />
+            @if (!collapsed()) {
+              <span class="text-[13.5px] font-medium truncate">{{ node.description }}</span>
+            }
+          </a>
+        }
+      }
+    }
+  </nav>
+</aside>

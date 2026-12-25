@@ -1,0 +1,95 @@
+<div class="space-y-6">
+  <!-- Main Table Card (Inline Editable Parameters) -->
+  <section class="app-card p-6">
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-5">
+      <div>
+        <h2 class="text-base font-bold text-slate-800">Parameter Apotek</h2>
+        <p class="text-xs text-slate-400 mt-0.5">
+          Edit nilai konfigurasi sistem secara langsung (perubahan parameter langsung aktif di sistem & dashboard tanpa logout).
+        </p>
+      </div>
+
+      <div class="flex items-center gap-2.5">
+        <div class="relative">
+          <svg
+            lucideSearch
+            [size]="15"
+            class="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none"
+          ></svg>
+          <input
+            type="text"
+            [ngModel]="searchQuery()"
+            (ngModelChange)="searchQuery.set($event)"
+            placeholder="Cari parameter..."
+            class="app-input !pl-9 !w-52 !h-9"
+          />
+        </div>
+        <button type="button" (click)="loadAll()" class="btn-secondary-outline">
+          <svg lucideRefreshCw [size]="14"></svg>
+          <span>Refresh</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="overflow-x-auto rounded-xl border border-slate-200/70">
+      <table class="app-table min-w-[40rem]">
+        <thead>
+          <tr>
+            <th class="w-12 !text-center">No</th>
+            <th class="w-64">Nama Parameter</th>
+            <th>Nilai (Value)</th>
+            <th class="w-32 !text-center">Simpan</th>
+          </tr>
+        </thead>
+        <tbody>
+          @if (loading()) {
+            @for (row of [1, 2, 3, 4]; track row) {
+              <tr>
+                <td colspan="4">
+                  <div class="h-7 rounded-lg bg-slate-100 animate-pulse"></div>
+                </td>
+              </tr>
+            }
+          } @else {
+            @for (param of filteredParams(); track param.id; let i = $index) {
+              <tr [class.bg-amber-50/40]="isDirty(param)">
+                <td class="text-center text-slate-500 font-medium">{{ i + 1 }}</td>
+                <td>
+                  <div class="font-mono text-xs font-bold text-slate-800">{{ param.name }}</div>
+                  @if (isDirty(param)) {
+                    <span class="text-[10.5px] font-semibold text-amber-600">Belum disimpan</span>
+                  }
+                </td>
+                <td>
+                  <input
+                    type="text"
+                    [(ngModel)]="param.value"
+                    (keyup.enter)="saveParam(param)"
+                    class="app-input !h-9"
+                  />
+                </td>
+                <td class="text-center">
+                  <button
+                    type="button"
+                    (click)="saveParam(param)"
+                    [disabled]="param.saving || !isDirty(param)"
+                    class="btn-brand-gradient !px-3.5 !py-1.5 inline-flex items-center gap-1.5 text-xs disabled:opacity-40 disabled:cursor-not-allowed disabled:transform-none"
+                  >
+                    <svg lucideCheck [size]="14"></svg>
+                    <span>{{ param.saving ? '...' : 'Simpan' }}</span>
+                  </button>
+                </td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="4" class="text-center py-10 text-slate-400">
+                  Tidak ada data parameter ditemukan.
+                </td>
+              </tr>
+            }
+          }
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>

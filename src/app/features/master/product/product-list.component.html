@@ -1,0 +1,433 @@
+<div class="space-y-6">
+  <!-- Filter Card -->
+  <section class="app-card p-6">
+    <h2 class="text-base font-bold text-slate-800 mb-4">Filter Master Produk</h2>
+    <form (ngSubmit)="onSearch()" class="grid grid-cols-1 md:grid-cols-3 gap-4 items-end">
+      <div class="flex flex-col gap-1.5">
+        <label class="text-xs font-semibold text-slate-700">Kode Produk</label>
+        <input
+          type="text"
+          name="searchCode"
+          [ngModel]="searchCode()"
+          (ngModelChange)="searchCode.set($event)"
+          placeholder="Cari kode..."
+          class="app-input"
+        />
+      </div>
+
+      <div class="flex flex-col gap-1.5">
+        <label class="text-xs font-semibold text-slate-700">Nama Obat / Produk</label>
+        <div class="relative">
+          <svg
+            lucideSearch
+            [size]="16"
+            class="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none"
+          ></svg>
+          <input
+            type="text"
+            name="searchName"
+            [ngModel]="searchName()"
+            (ngModelChange)="searchName.set($event)"
+            placeholder="Cari nama obat..."
+            class="app-input !pl-10"
+          />
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2.5">
+        <button type="submit" class="btn-brand-gradient inline-flex items-center gap-2 text-xs">
+          <svg lucideSearch [size]="15"></svg>
+          <span>Cari</span>
+        </button>
+        <button type="button" (click)="onReset()" class="btn-secondary-outline">
+          <svg lucideRotateCcw [size]="14"></svg>
+          <span>Reset</span>
+        </button>
+      </div>
+    </form>
+  </section>
+
+  <!-- Table Card -->
+  <section class="app-card p-6">
+    <!-- Header + Action Toolbar matching template -->
+    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-5">
+      <div>
+        <h2 class="text-base font-bold text-slate-800">Master Produk / Obat</h2>
+        <p class="text-xs text-slate-400 mt-0.5">
+          Katalog obat, konversi satuan besar/kecil, HPP, harga jual, dan tipe PO regulasi.
+        </p>
+      </div>
+
+      <div class="flex flex-wrap items-center gap-2.5">
+        <button
+          type="button"
+          (click)="openCreate()"
+          class="btn-brand-gradient inline-flex items-center gap-2 text-xs"
+        >
+          <svg lucidePlus [size]="16"></svg>
+          <span>Create</span>
+        </button>
+
+        <a
+          routerLink="/main/proses-master-product"
+          class="btn-secondary-outline no-underline"
+        >
+          <svg lucideUpload [size]="15"></svg>
+          <span>Upload CSV</span>
+        </a>
+
+        <button
+          type="button"
+          (click)="exportExcel()"
+          [disabled]="exporting()"
+          class="btn-secondary-outline disabled:opacity-50"
+        >
+          <svg lucideDownload [size]="15"></svg>
+          <span>{{ exporting() ? 'Mengunduh...' : 'Export' }}</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Controls Bar: Show entries + Custom Column -->
+    <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+      <div class="flex items-center gap-2 text-xs text-slate-600">
+        <span>Show</span>
+        <select
+          class="app-select !w-20 !h-9"
+          [ngModel]="pageSize()"
+          (ngModelChange)="onPageSizeChange($event)"
+        >
+          @for (size of pageSizeOptions; track size) {
+            <option [value]="size">{{ size }}</option>
+          }
+        </select>
+        <span>entries</span>
+      </div>
+
+      <button
+        type="button"
+        cdkOverlayOrigin
+        #columnTrigger="cdkOverlayOrigin"
+        (click)="columnMenuOpen.set(!columnMenuOpen())"
+        class="inline-flex items-center gap-2 px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold transition cursor-pointer"
+      >
+        <svg lucideSlidersHorizontal [size]="14"></svg>
+        <span>Custom Column</span>
+      </button>
+    </div>
+
+    <!-- Table -->
+    <div class="overflow-x-auto rounded-xl border border-slate-200/70">
+      <table class="app-table min-w-[66rem]">
+        <thead>
+          <tr>
+            <th class="w-12 !text-center">No</th>
+            <th class="w-28">Action</th>
+            @if (isColumnVisible('status')) { <th class="w-24">Status</th> }
+            @if (isColumnVisible('code')) { <th class="w-28">Kode</th> }
+            @if (isColumnVisible('name')) { <th>Nama Obat & Komposisi</th> }
+            @if (isColumnVisible('sediaan')) { <th class="w-28">Sediaan</th> }
+            @if (isColumnVisible('uom')) { <th class="w-40">Satuan</th> }
+            @if (isColumnVisible('price')) { <th class="w-36 !text-right">Harga Jual / HPP</th> }
+            @if (isColumnVisible('tipePo')) { <th class="w-36">Tipe PO</th> }
+            @if (isColumnVisible('updated')) { <th class="w-36">Last Update</th> }
+          </tr>
+        </thead>
+        <tbody>
+          @if (loading()) {
+            @for (row of [1, 2, 3, 4, 5]; track row) {
+              <tr><td colspan="10"><div class="h-7 rounded-lg bg-slate-100 animate-pulse"></div></td></tr>
+            }
+          } @else {
+            @for (item of items(); track item.id; let i = $index) {
+              <tr>
+                <td class="text-center text-slate-500 font-medium">
+                  {{ (page() - 1) * pageSize() + i + 1 }}
+                </td>
+                <td><app-action-menu [items]="getRowActions(item)" /></td>
+                @if (isColumnVisible('status')) {
+                  <td><app-status-badge [status]="item.status" mode="active" /></td>
+                }
+                @if (isColumnVisible('code')) {
+                  <td>
+                    <span class="font-mono text-xs font-bold" style="color: var(--brand-primary)">
+                      {{ item.code || '-' }}
+                    </span>
+                  </td>
+                }
+                @if (isColumnVisible('name')) {
+                  <td>
+                    <div class="font-semibold text-slate-800">{{ item.name }}</div>
+                    <div class="text-[11px] text-slate-400">
+                      {{ item.composition || '-' }}
+                      @if (item.plu) {
+                        · PLU: <span class="font-mono">{{ item.plu }}</span>
+                      }
+                    </div>
+                  </td>
+                }
+                @if (isColumnVisible('sediaan')) {
+                  <td class="text-xs text-slate-600">{{ item.sediaan?.name || '-' }}</td>
+                }
+                @if (isColumnVisible('uom')) {
+                  <td>
+                    <div class="text-xs font-medium text-slate-700">{{ item.smallUom?.name || '-' }}</div>
+                    @if (item.bigUom?.name) {
+                      <div class="text-[11px] text-slate-400">
+                        1 {{ item.bigUom?.name }} = {{ item.qtyUom }} {{ item.smallUom?.name }}
+                      </div>
+                    }
+                  </td>
+                }
+                @if (isColumnVisible('price')) {
+                  <td class="text-right">
+                    <div class="font-bold text-slate-800">
+                      Rp {{ getEffectiveSellPrice(item) | number: '1.0-0' }}
+                    </div>
+                    <div class="text-[11px] text-slate-400">
+                      HPP: {{ item.hpp | number: '1.0-0' }}
+                      @if (item.sellPriceType === 1) {
+                        (+{{ item.sellPrice }}%)
+                      }
+                    </div>
+                  </td>
+                }
+                @if (isColumnVisible('tipePo')) {
+                  <td>
+                    @if (item.tipePo === '1') {
+                      <span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-800 text-[11px] font-semibold">
+                        PO Prekursor/OOT
+                      </span>
+                    } @else {
+                      <span class="inline-flex items-center px-2.5 py-0.5 rounded-full bg-slate-100 text-slate-600 text-[11px] font-semibold">
+                        PO Standar
+                      </span>
+                    }
+                  </td>
+                }
+                @if (isColumnVisible('updated')) {
+                  <td>
+                    <div class="text-xs text-slate-700">{{ item.lastUpdateBy || '-' }}</div>
+                    <div class="text-[11px] text-slate-400">
+                      {{ item.lastUpdate ? (item.lastUpdate | date: 'dd MMM yyyy') : '-' }}
+                    </div>
+                  </td>
+                }
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="10" class="text-center py-10 text-slate-400">
+                  Belum ada data produk yang cocok.
+                </td>
+              </tr>
+            }
+          }
+        </tbody>
+      </table>
+    </div>
+
+    <app-pagination
+      [page]="page()"
+      [pageSize]="pageSize()"
+      [totalItems]="totalItems()"
+      (pageChange)="onPageChange($event)"
+    />
+  </section>
+</div>
+
+<!-- CDK Overlay: Custom Column Popover -->
+<ng-template
+  cdkConnectedOverlay
+  [cdkConnectedOverlayOrigin]="columnTrigger"
+  [cdkConnectedOverlayOpen]="columnMenuOpen()"
+  [cdkConnectedOverlayPositions]="popoverPositions"
+  [cdkConnectedOverlayHasBackdrop]="true"
+  cdkConnectedOverlayBackdropClass="cdk-overlay-transparent-backdrop"
+  (backdropClick)="columnMenuOpen.set(false)"
+  (detach)="columnMenuOpen.set(false)"
+>
+  <div class="w-60 rounded-2xl bg-white shadow-xl border border-slate-200 p-4">
+    <div class="text-xs font-bold text-slate-800 mb-3 pb-2 border-b border-slate-100">
+      Tampilkan / Sembunyikan Kolom
+    </div>
+    <div class="space-y-2.5">
+      @for (col of columns(); track col.key) {
+        <label class="flex items-center gap-2.5 text-xs text-slate-700 cursor-pointer select-none">
+          <input
+            type="checkbox"
+            [checked]="col.visible"
+            (change)="toggleColumn(col.key)"
+            class="w-4 h-4 rounded accent-[var(--brand-primary)] cursor-pointer"
+          />
+          <span>{{ col.label }}</span>
+        </label>
+      }
+    </div>
+  </div>
+</ng-template>
+
+<!-- Create / Edit Product Dialog -->
+<app-dialog
+  [visible]="dialogVisible()"
+  (visibleChange)="dialogVisible.set($event)"
+  [title]="editingProduct() ? 'Edit Produk — ' + (editingProduct()!.code || '') : 'Tambah Produk Baru'"
+  subtitle="Kelola informasi obat, konversi satuan, dan harga jual"
+  maxWidth="46rem"
+>
+  @if (loadingModal()) {
+    <div class="space-y-3 py-4">
+      @for (r of [1, 2, 3, 4]; track r) {
+        <div class="h-10 rounded-xl bg-slate-100 animate-pulse"></div>
+      }
+    </div>
+  } @else {
+    <form [formGroup]="form" (ngSubmit)="save()" class="space-y-4">
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div class="flex flex-col gap-1.5">
+          <label class="text-xs font-semibold text-slate-700">Kode Produk</label>
+          <input type="text" formControlName="code" placeholder="(Auto Generate)" class="app-input" />
+        </div>
+        <div class="flex flex-col gap-1.5">
+          <label class="text-xs font-semibold text-slate-700">Status</label>
+          <select formControlName="status" class="app-select">
+            <option [value]="1">Active</option>
+            <option [value]="0">Inactive</option>
+          </select>
+        </div>
+        <div class="flex flex-col gap-1.5">
+          <label class="text-xs font-semibold text-slate-700">Tipe PO (Regulasi)</label>
+          <select formControlName="tipePo" class="app-select">
+            <option value="0">PO Standar</option>
+            <option value="1">PO Prekursor / OOT</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div class="flex flex-col gap-1.5 sm:col-span-2">
+          <label class="text-xs font-semibold text-slate-700">Nama Obat / Produk <span class="text-rose-500">*</span></label>
+          <input type="text" formControlName="name" placeholder="Masukkan nama produk" class="app-input" />
+          @if (form.controls.name.touched && form.controls.name.invalid) {
+            <span class="text-[11px] text-rose-600">Nama produk wajib diisi.</span>
+          }
+        </div>
+        <div class="flex flex-col gap-1.5">
+          <label class="text-xs font-semibold text-slate-700">Kategori / Group <span class="text-rose-500">*</span></label>
+          <select formControlName="productGroupId" class="app-select">
+            <option [value]="0" disabled>-- Pilih Group --</option>
+            @for (grp of productGroups(); track grp.id) {
+              <option [value]="grp.id">{{ grp.name }}</option>
+            }
+          </select>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div class="flex flex-col gap-1.5">
+          <label class="text-xs font-semibold text-slate-700">PLU / Barcode</label>
+          <input type="text" formControlName="plu" placeholder="PLU / Barcode" class="app-input" />
+        </div>
+        <div class="flex flex-col gap-1.5">
+          <label class="text-xs font-semibold text-slate-700">Komposisi</label>
+          <input type="text" formControlName="composition" placeholder="Zat aktif / komposisi" class="app-input" />
+        </div>
+        <div class="flex flex-col gap-1.5">
+          <label class="text-xs font-semibold text-slate-700">Sediaan</label>
+          <select formControlName="sediaanId" class="app-select">
+            @for (u of uoms(); track u.id) {
+              <option [value]="u.id">{{ u.name }}</option>
+            }
+          </select>
+        </div>
+      </div>
+
+      <!-- Konversi Satuan Box -->
+      <div class="rounded-xl bg-slate-50 border border-slate-200/80 p-4">
+        <div class="text-xs font-bold text-slate-700 mb-3">Konversi Satuan (Big UOM → Small UOM)</div>
+        <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-center">
+          <div class="sm:col-span-1 text-center font-bold text-slate-600 text-xs">1</div>
+          <div class="sm:col-span-4">
+            <select formControlName="bigUomId" class="app-select">
+              <option [value]="0" disabled>-- Satuan Besar --</option>
+              @for (u of uoms(); track u.id) {
+                <option [value]="u.id">{{ u.name }}</option>
+              }
+            </select>
+          </div>
+          <div class="sm:col-span-1 text-center font-bold text-slate-600 text-xs">=</div>
+          <div class="sm:col-span-2">
+            <input type="number" formControlName="qtyUom" min="1" class="app-input text-center font-semibold" />
+          </div>
+          <div class="sm:col-span-4">
+            <select formControlName="smallUomId" class="app-select">
+              <option [value]="0" disabled>-- Satuan Kecil --</option>
+              @for (u of uoms(); track u.id) {
+                <option [value]="u.id">{{ u.name }}</option>
+              }
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- Pricing Box -->
+      <div class="rounded-xl bg-slate-50 border border-slate-200/80 p-4">
+        <div class="text-xs font-bold text-slate-700 mb-3">HPP & Harga Jual (per Satuan Kecil)</div>
+        <div class="grid grid-cols-1 sm:grid-cols-4 gap-3 items-end">
+          <div class="flex flex-col gap-1.5">
+            <label class="text-[11px] font-semibold text-slate-500">HPP (Read-Only)</label>
+            <input
+              type="text"
+              [value]="'Rp ' + (currentHpp() | number: '1.0-0')"
+              disabled
+              class="app-input font-semibold"
+            />
+          </div>
+
+          <div class="flex flex-col gap-1.5">
+            <label class="text-[11px] font-semibold text-slate-600">Mode Harga Jual</label>
+            <select formControlName="sellPriceType" class="app-select">
+              <option [value]="0">Harga Langsung (Rp)</option>
+              <option [value]="1">Margin Persen (%)</option>
+            </select>
+          </div>
+
+          <div class="flex flex-col gap-1.5">
+            <label class="text-[11px] font-semibold text-slate-600">
+              {{ formSellPriceType() === 1 ? 'Margin (%)' : 'Harga Jual (Rp)' }}
+            </label>
+            <input type="number" formControlName="sellPrice" min="0" class="app-input font-semibold" />
+          </div>
+
+          <div class="flex flex-col gap-1.5">
+            <label class="text-[11px] font-semibold text-slate-500">Estimasi Harga Jual</label>
+            <div
+              class="h-10 rounded-xl px-3 flex items-center font-extrabold text-sm border"
+              style="background-color: var(--brand-primary-soft); color: var(--brand-primary); border-color: var(--brand-primary-border);"
+            >
+              Rp {{ computedPreviewPrice() | number: '1.0-0' }}
+            </div>
+          </div>
+        </div>
+      </div>
+    </form>
+  }
+
+  <div dialogFooter class="flex justify-end gap-2">
+    <button
+      type="button"
+      (click)="dialogVisible.set(false)"
+      [disabled]="saving()"
+      class="btn-secondary-outline"
+    >
+      Batal
+    </button>
+    <button
+      type="button"
+      (click)="save()"
+      [disabled]="form.invalid || saving() || loadingModal()"
+      class="btn-brand-gradient text-xs disabled:opacity-50 disabled:cursor-not-allowed"
+    >
+      {{ saving() ? 'Menyimpan...' : 'Simpan Produk' }}
+    </button>
+  </div>
+</app-dialog>
